@@ -13,12 +13,31 @@ using TelegramSearchBot.Model.Bilibili;
 namespace TelegramSearchBot.Helper;
 
 public static class BiliHelper {
+    /// <summary>
+    /// B站官方分享短链域名。这些域名共用同一套短链 ID（例如 bili2233.cn/<shortId> 与 b23.tv/<shortId> 指向同一个视频），
+    /// 访问时会被 302 重定向到 bilibili.com 的最终页面。
+    /// </summary>
+    public static readonly IReadOnlyList<string> BiliShortUrlHosts = new[] { "b23.tv", "bili22.cn", "bili23.cn", "bili33.cn", "bili2233.cn" };
+
+    private const string BiliShortUrlHostPattern = @"(?:b23\.tv|bili(?:22|23|33|2233)\.cn)";
+
     public static readonly Regex BiliUrlParseRegex = new(
-        @"bilibili\.com/(?:video/(?:(?<bvid>BV[1-9A-HJ-NP-Za-km-z]{10})|av(?<aid>\d+))/?(?:[?&;]*p=(?<page>\d+))?|bangumi/play/(?:ep(?<epid>\d+)|ss(?<ssid>\d+))/?)|b23\.tv/(?<shortid>\w+)",
+        @"bilibili\.com/(?:video/(?:(?<bvid>BV[1-9A-HJ-NP-Za-km-z]{10})|av(?<aid>\d+))/?(?:[?&;]*p=(?<page>\d+))?|bangumi/play/(?:ep(?<epid>\d+)|ss(?<ssid>\d+))/?)|" + BiliShortUrlHostPattern + @"/(?<shortid>\w+)",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     public static readonly Regex BiliOpusUrlRegex = new(@"(?:https?://)?(?:t\.bilibili\.com/|space\.bilibili\.com/\d+/dynamic)/(\d+)",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    /// <summary>
+    /// 判断链接是否属于B站分享短链（b23.tv、bili2233.cn 等），允许不带协议头（如 bili2233.cn/<shortId>）。
+    /// </summary>
+    public static bool IsShortUrl(string url) {
+        if (string.IsNullOrWhiteSpace(url)) return false;
+        var candidate = url.Trim();
+        if (!candidate.Contains("://", StringComparison.Ordinal)) candidate = "https://" + candidate;
+        if (!Uri.TryCreate(candidate, UriKind.Absolute, out var uri)) return false;
+        return BiliShortUrlHosts.Any(host => string.Equals(uri.Host, host, StringComparison.OrdinalIgnoreCase));
+    }
 
     public static async Task<string> ResolveShortUrlAsync(string shortUrl, ILogger logger = null) {
         try {
@@ -30,7 +49,7 @@ public static class BiliHelper {
                 var response = await tempClient.SendAsync(new HttpRequestMessage(HttpMethod.Get, currentUrl), HttpCompletionOption.ResponseHeadersRead);
                 if (response.Headers.Location != null) {
                     currentUrl = response.Headers.Location.AbsoluteUri;
-                    if (!currentUrl.Contains("b23.tv/")) return currentUrl;
+                    if (!IsShortUrl(currentUrl)) return currentUrl;
                 } else return currentUrl;
             }
             logger?.LogWarning("Too many redirects resolving short URL: {ShortUrl}", shortUrl);
