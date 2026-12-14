@@ -3,6 +3,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using MediatR;
 using Microsoft.Extensions.Logging;
+using TelegramSearchBot.Helper;
 using TelegramSearchBot.Model.Notifications;
 using TelegramSearchBot.Service.Common;
 
@@ -17,7 +18,7 @@ namespace TelegramSearchBot.Handler {
         public async Task<string> Handle(ProcessUrlRequest request, CancellationToken cancellationToken) {
             try {
                 var result = await _urlProcessingService.ProcessUrlAsync(request.Url);
-                if (!result.Contains("b23.tv/")) {
+                if (!BiliHelper.IsShortUrl(result)) {
                     return result;
                 }
                 return request.Url;

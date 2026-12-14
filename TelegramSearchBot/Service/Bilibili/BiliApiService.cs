@@ -46,15 +46,15 @@ public class BiliApiService : IBiliApiService {
         string aid = null, bvid = null, epid = null, ssid = null;
         int page = 1; string originalUrlToParse = videoUrl;
 
-        if (videoUrl.Contains("b23.tv/")) {
+        if (BiliHelper.IsShortUrl(videoUrl)) {
             var processedUrl = videoUrl.StartsWith("http") ? videoUrl : "https://" + videoUrl;
             var resolvedUrl = await _mediator.Send(new ProcessUrlRequest(processedUrl, _logger));
             if (string.IsNullOrEmpty(resolvedUrl)) {
-                _logger.LogWarning("Failed to resolve b23.tv short URL: {VideoUrl}", videoUrl);
+                _logger.LogWarning("Failed to resolve Bilibili short URL: {VideoUrl}", videoUrl);
                 return null;
             }
             originalUrlToParse = resolvedUrl;
-            _logger.LogInformation("Resolved b23.tv URL {ShortUrl} to {FullUrl}", videoUrl, originalUrlToParse);
+            _logger.LogInformation("Resolved Bilibili short URL {ShortUrl} to {FullUrl}", videoUrl, originalUrlToParse);
         }
 
         var match = BiliHelper.BiliUrlParseRegex.Match(originalUrlToParse);
