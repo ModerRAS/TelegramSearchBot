@@ -227,6 +227,8 @@ dotnet run --project TelegramSearchBot
 dotnet publish -r win-x64 --self-contained
 ```
 
+TinyASR 的 Rust 原生库会在构建时由 `native/tinyasr/Cargo.toml` 自动用 cargo 编译并复制到输出目录，需要本机安装 Rust 工具链；未安装时构建仍可完成，但 TinyASR 语音识别引擎不可用。
+
 详细文档: [Docs/Build_and_Test_Guide.md](Docs/Build_and_Test_Guide.md)
 
 ## License

@@ -4,6 +4,7 @@
 
 ### 环境要求
 - **.NET SDK**: 10.0 或更高版本
+- **Rust 工具链**: 可选；用于构建 TinyASR 原生库 (`native/tinyasr`)，缺少时仅 TinyASR ASR 引擎不可用
 - **操作系统**: Windows 10/11 (完整功能)、Linux (部分功能限制)、macOS (实验性)
 - **数据库**: SQLite (内置支持)
 
@@ -24,6 +25,14 @@ dotnet build TelegramSearchBot/TelegramSearchBot.csproj --configuration Release
 ```
 
 #### 3. 发布应用
+
+TinyASR 原生库的构建命令（`TelegramSearchBot.csproj` 的构建目标也会自动执行）：
+
+```bash
+cargo build --release --features c-api --manifest-path native/tinyasr/Cargo.toml
+```
+
+输出: `native/tinyasr/target/release/tinyasr.dll` (Linux 为 `libtinyasr.so`)，构建后会自动复制到输出目录。
 
 **Windows 平台**
 ```bash
