@@ -341,7 +341,7 @@
         *   **示例**: `/asr model en en` 使用 `en.tzf.gz` 识别英文。
     *   **指令**: `/asr lang <语言>`
         *   **功能**: 只修改 TinyASR 识别语言，例如 `/asr lang zh`。
-    *   **说明**: TinyASR 模型与 VAD 首次使用时自动从 `huggingface.co/TelegramMessenger/TinyASR` 下载到工作目录的 `Models/TinyASR`。TinyASR 采用 GPL-3.0-or-later 许可。
+        *   **说明**: CI 构建与发布产物默认携带 `zh` 模型与 VAD（位于应用目录的 `Models/TinyASR`），运行时优先读取随包模型；若随包中没有对应模型，首次使用时自动从 `huggingface.co/TelegramMessenger/TinyASR` 下载到工作目录的 `Models/TinyASR`。TinyASR 采用 GPL-3.0-or-later 许可。
 
 *   **数据与索引管理** (在与机器人的私聊中由全局管理员发送)
     *   **指令**: `重建索引`

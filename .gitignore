@@ -373,3 +373,6 @@ external/moder-update/**/obj/
 
 # Local requirement drafts (requirements / design / tasks). Keep on disk, do not commit.
 /specs/
+
+# TinyASR models downloaded for local builds or CI; never commit the large model files.
+TelegramSearchBot/Models/TinyASR/

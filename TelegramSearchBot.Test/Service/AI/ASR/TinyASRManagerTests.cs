@@ -3,6 +3,7 @@ using System.Buffers.Binary;
 using System.IO;
 using System.Linq;
 using System.Text;
+using Microsoft.Extensions.Logging.Abstractions;
 using TelegramSearchBot.Manager;
 using Xunit;
 
@@ -10,6 +11,35 @@ namespace TelegramSearchBot.Test.Service.AI.ASR;
 
 public class TinyASRManagerTests
 {
+    [Fact]
+    public void ResolveBundledAssetPath_PrefersNonEmptyBundledFile()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "tinyasr-bundle-tests", Guid.NewGuid().ToString("N"));
+        try
+        {
+            var bundled = Path.Combine(root, "bundled");
+            Directory.CreateDirectory(bundled);
+            var modelPath = Path.Combine(bundled, "zh.tzf");
+            File.WriteAllBytes(modelPath, new byte[] { 1 });
+            File.WriteAllBytes(Path.Combine(bundled, "empty.tzf"), Array.Empty<byte>());
+            using var manager = new TinyASRManager(
+                NullLogger<TinyASRManager>.Instance,
+                Path.Combine(root, "models"),
+                bundled);
+
+            Assert.Equal(modelPath, manager.ResolveBundledAssetPath("zh.tzf"));
+            Assert.Null(manager.ResolveBundledAssetPath("empty.tzf"));
+            Assert.Null(manager.ResolveBundledAssetPath("missing.tzf"));
+        }
+        finally
+        {
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, recursive: true);
+            }
+        }
+    }
+
     [Fact]
     public void BuildSrtFromSegments_GroupsChineseWordsIntoReadableCues()
     {

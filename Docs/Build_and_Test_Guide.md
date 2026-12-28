@@ -34,6 +34,17 @@ cargo build --release --features c-api --manifest-path native/tinyasr/Cargo.toml
 
 输出: `native/tinyasr/target/release/tinyasr.dll` (Linux 为 `libtinyasr.so`)，构建后会自动复制到输出目录。
 
+#### TinyASR 模型随包
+
+CI 的 PR 构建和发布工作流会在构建前执行 `scripts/fetch-tinyasr-models.ps1`，从 Hugging Face 的 `TelegramMessenger/TinyASR` 固定 revision 下载默认 `zh.tzf` 模型和 `silero_vad.onnx`，解压到 `TelegramSearchBot/Models/TinyASR`（该目录已被 git 忽略，不会提交）。`TelegramSearchBot.csproj` 会把该目录下的文件以 `Content` 复制到构建输出和发布目录，运行时 `TinyASRManager` 优先使用随包模型。
+
+本地需要同样的随包效果时，在构建前运行：
+
+```powershell
+pwsh scripts/fetch-tinyasr-models.ps1
+# 可选参数: -Models zh,en -Revision <hf-commit> -Destination <dir> -Force
+```
+
 **Windows 平台**
 ```bash
 # 发布 Windows 版本

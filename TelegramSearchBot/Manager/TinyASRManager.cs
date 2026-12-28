@@ -19,7 +19,8 @@ namespace TelegramSearchBot.Manager
 {
     /// <summary>
     /// Runs TinyASR (https://huggingface.co/TelegramMessenger/TinyASR) through its native C API.
-    /// Audio is mono 16 kHz float PCM; the .tzf.gz model and silero_vad.onnx.gz are downloaded on first use.
+    /// Audio is mono 16 kHz float PCM. Models bundled under Models/TinyASR in the app directory are preferred;
+    /// missing .tzf.gz models and silero_vad.onnx.gz are downloaded on first use.
     /// </summary>
     public sealed class TinyASRManager : IDisposable
     {
@@ -34,11 +35,18 @@ namespace TelegramSearchBot.Manager
         private bool disposed;
 
         public string ModelsDir { get; }
+        public string BundledModelsDir { get; }
 
         public TinyASRManager(ILogger<TinyASRManager> logger)
+            : this(logger, Path.Combine(Env.WorkDir, "Models", "TinyASR"), Path.Combine(AppContext.BaseDirectory, "Models", "TinyASR"))
+        {
+        }
+
+        internal TinyASRManager(ILogger<TinyASRManager> logger, string modelsDir, string bundledModelsDir)
         {
             this.logger = logger;
-            ModelsDir = Path.Combine(Env.WorkDir, "Models", "TinyASR");
+            ModelsDir = modelsDir;
+            BundledModelsDir = bundledModelsDir;
         }
 
         public async Task<string> ExecuteAsync(Stream wavStream, string modelName, string language, CancellationToken ct = default)
@@ -100,12 +108,30 @@ namespace TelegramSearchBot.Manager
 
         private async Task<(string AsrPath, string VadPath)> EnsureModelFilesAsync(string modelName, CancellationToken ct)
         {
-            Directory.CreateDirectory(ModelsDir);
-            var asrPath = Path.Combine(ModelsDir, modelName + ".tzf");
-            var vadPath = Path.Combine(ModelsDir, "silero_vad.onnx");
-            await EnsureExtractedAsync(modelName + ".tzf.gz", asrPath, ct).ConfigureAwait(false);
-            await EnsureExtractedAsync("silero_vad.onnx.gz", vadPath, ct).ConfigureAwait(false);
+            var asrPath = await EnsureModelFileAsync(modelName + ".tzf.gz", modelName + ".tzf", ct).ConfigureAwait(false);
+            var vadPath = await EnsureModelFileAsync("silero_vad.onnx.gz", "silero_vad.onnx", ct).ConfigureAwait(false);
             return (asrPath, vadPath);
+        }
+
+        private async Task<string> EnsureModelFileAsync(string remoteFileName, string localFileName, CancellationToken ct)
+        {
+            var bundledPath = ResolveBundledAssetPath(localFileName);
+            if (bundledPath != null)
+            {
+                logger.LogInformation("Using bundled TinyASR asset {Path}", bundledPath);
+                return bundledPath;
+            }
+
+            Directory.CreateDirectory(ModelsDir);
+            var targetPath = Path.Combine(ModelsDir, localFileName);
+            await EnsureExtractedAsync(remoteFileName, targetPath, ct).ConfigureAwait(false);
+            return targetPath;
+        }
+
+        internal string ResolveBundledAssetPath(string localFileName)
+        {
+            var path = Path.Combine(BundledModelsDir, localFileName);
+            return File.Exists(path) && new FileInfo(path).Length > 0 ? path : null;
         }
 
         private async Task EnsureExtractedAsync(string remoteFileName, string targetPath, CancellationToken ct)

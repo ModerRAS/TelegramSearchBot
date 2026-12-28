@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
@@ -168,6 +168,16 @@
     <None Update="Resources\wechat_qrcode\sr.prototxt">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
+  </ItemGroup>
+  <!-- TinyASR models fetched by scripts/fetch-tinyasr-models.ps1 during CI (or locally).
+       They are optional at build time: when present they are copied into the app output/publish folder
+       and TinyASRManager loads them before falling back to downloading into the work directory. -->
+  <ItemGroup>
+    <Content Include="Models/TinyASR/**/*"
+             Condition="Exists('Models/TinyASR')">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
   </ItemGroup>
   <!-- TinyASR native library (Rust C API, GPL-3.0-or-later, vendored in native/tinyasr).
        Built with cargo when a Rust toolchain is available; the managed binding reports a clear
