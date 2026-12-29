@@ -227,6 +227,10 @@ dotnet run --project TelegramSearchBot
 dotnet publish -r win-x64 --self-contained
 ```
 
+TinyASR 的 Rust 原生库会在构建时由 `native/tinyasr/Cargo.toml` 自动用 cargo 编译并复制到输出目录，需要本机安装 Rust 工具链；未安装时构建仍可完成，但 TinyASR 语音识别引擎不可用。
+
+CI 构建与发布时会运行 `scripts/fetch-tinyasr-models.ps1`，下载固定版本（`TINYASR_REVISION`）的 TinyASR 默认 `zh` 模型和 `silero_vad.onnx` 并复制到输出/发布目录的 `Models/TinyASR`，随应用一起打包。本地构建如需同样的离线包，可在构建前运行该脚本（例如 `pwsh scripts/fetch-tinyasr-models.ps1`）；运行时优先加载随包模型，只有在模型不存在时才会联网下载到工作目录。
+
 详细文档: [Docs/Build_and_Test_Guide.md](Docs/Build_and_Test_Guide.md)
 
 ## License

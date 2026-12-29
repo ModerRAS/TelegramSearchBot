@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
@@ -169,6 +169,46 @@
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
   </ItemGroup>
+  <!-- TinyASR models fetched by scripts/fetch-tinyasr-models.ps1 during CI (or locally).
+       They are optional at build time: when present they are copied into the app output/publish folder
+       and TinyASRManager loads them before falling back to downloading into the work directory. -->
+  <ItemGroup>
+    <Content Include="Models/TinyASR/**/*"
+             Condition="Exists('Models/TinyASR')">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
+  </ItemGroup>
+  <!-- TinyASR native library (Rust C API, GPL-3.0-or-later, vendored in native/tinyasr).
+       Built with cargo when a Rust toolchain is available; the managed binding reports a clear
+       error at runtime if the library is missing, so the rest of the app still builds without Rust. -->
+  <PropertyGroup>
+    <TinyASRNativeDir>$(MSBuildProjectDirectory)/../native/tinyasr</TinyASRNativeDir>
+    <TinyASRNativeLib Condition="$([MSBuild]::IsOSPlatform('Windows'))">tinyasr.dll</TinyASRNativeLib>
+    <TinyASRNativeLib Condition="$([MSBuild]::IsOSPlatform('OSX'))">libtinyasr.dylib</TinyASRNativeLib>
+    <TinyASRNativeLib Condition="$([MSBuild]::IsOSPlatform('Linux'))">libtinyasr.so</TinyASRNativeLib>
+  </PropertyGroup>
+  <Target Name="DetectTinyASRCargo" BeforeTargets="BuildTinyASRNative">
+    <Exec Command="cargo --version" ContinueOnError="true" StandardOutputImportance="low" StandardErrorImportance="low">
+      <Output TaskParameter="ExitCode" PropertyName="TinyASRCargoExitCode" />
+    </Exec>
+  </Target>
+  <Target Name="BuildTinyASRNative" DependsOnTargets="DetectTinyASRCargo"
+          BeforeTargets="AssignTargetPaths"
+          Condition="Exists('$(TinyASRNativeDir)/Cargo.toml')">
+    <Exec Command="cargo build --release --features c-api --manifest-path &quot;$(TinyASRNativeDir)/Cargo.toml&quot;"
+          Condition="'$(TinyASRCargoExitCode)' == '0'"
+          StandardOutputImportance="low"
+          StandardErrorImportance="high" />
+    <Warning Condition="'$(TinyASRCargoExitCode)' != '0'"
+             Text="cargo was not found; TinyASR native library is not built. Install Rust to enable the TinyASR ASR engine." />
+    <ItemGroup Condition="'$(TinyASRCargoExitCode)' == '0'">
+      <None Include="$(TinyASRNativeDir)/target/release/$(TinyASRNativeLib)"
+            Link="$(TinyASRNativeLib)"
+            CopyToOutputDirectory="PreserveNewest"
+            CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
   <Target Name="DoPublish">
     <MSBuild Projects="$(ProjectFileName)" Targets="Publish" Properties="ApplicationVersion=$(BUILD_VERSION)" />
     <!-- Write publish.htm file for ClickOnce -->

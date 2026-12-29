@@ -20,6 +20,8 @@ env:
   LEGACY_BRIDGE_MARKER: 'legacy-clickonce-bridge-version.txt'
   CUMULATIVE_UPDATE_ANCHOR_VERSION: '2026.05.05.570'
   UPDATE_BASE_URL: 'https://clickonce.miaostay.com/TelegramSearchBot'
+  TINYASR_MODELS: zh
+  TINYASR_REVISION: 7a22af6ecb5b28aab96afb92be6b528b079a4d7d
 
 jobs:
   prepare:
@@ -75,6 +77,14 @@ jobs:
 
     steps:
     - uses: actions/checkout@v4
+    - name: Cache TinyASR models
+      uses: actions/cache@v4
+      with:
+        path: TelegramSearchBot/Models/TinyASR
+        key: tinyasr-models-${{ env.TINYASR_MODELS }}-${{ env.TINYASR_REVISION }}
+    - name: Prepare TinyASR models
+      shell: pwsh
+      run: ./scripts/fetch-tinyasr-models.ps1 -Models $env:TINYASR_MODELS -Revision $env:TINYASR_REVISION -Destination TelegramSearchBot/Models/TinyASR
     - name: Setup .NET
       uses: actions/setup-dotnet@v4
       with:
@@ -188,6 +198,14 @@ jobs:
 
     steps:
     - uses: actions/checkout@v4
+    - name: Cache TinyASR models
+      uses: actions/cache@v4
+      with:
+        path: TelegramSearchBot/Models/TinyASR
+        key: tinyasr-models-${{ env.TINYASR_MODELS }}-${{ env.TINYASR_REVISION }}
+    - name: Prepare TinyASR models
+      shell: pwsh
+      run: ./scripts/fetch-tinyasr-models.ps1 -Models $env:TINYASR_MODELS -Revision $env:TINYASR_REVISION -Destination TelegramSearchBot/Models/TinyASR
     - name: Setup .NET
       uses: actions/setup-dotnet@v4
       with:

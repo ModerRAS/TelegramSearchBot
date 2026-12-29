@@ -331,6 +331,18 @@
     *   **指令**: `重启MCP服务器`
         *   **功能**: 重启所有MCP服务器并重新注册工具。
 
+*   **ASR 引擎配置** (仅全局管理员，在私聊中发送)
+    *   **指令**: `/asr` 或 `/asr status`
+        *   **功能**: 查看当前 ASR 引擎与 TinyASR 模型/语言设置，并可通过消息按钮直接切换引擎。
+    *   **指令**: `/asr whisper` / `/asr tinyasr`
+        *   **功能**: 在 Whisper 与 TinyASR 之间切换；设置保存在应用配置表中，下一次 ASR 任务即生效，无需重启。
+    *   **指令**: `/asr model <模型名> <语言>`
+        *   **功能**: 设置 TinyASR 模型与识别语言，默认 `zh zh`（模型 `zh.tzf.gz`，对应 `zh-Hans`/`zh-Hant`）。
+        *   **示例**: `/asr model en en` 使用 `en.tzf.gz` 识别英文。
+    *   **指令**: `/asr lang <语言>`
+        *   **功能**: 只修改 TinyASR 识别语言，例如 `/asr lang zh`。
+        *   **说明**: CI 构建与发布产物默认携带 `zh` 模型与 VAD（位于应用目录的 `Models/TinyASR`），运行时优先读取随包模型；若随包中没有对应模型，首次使用时自动从 `huggingface.co/TelegramMessenger/TinyASR` 下载到工作目录的 `Models/TinyASR`。TinyASR 采用 GPL-3.0-or-later 许可。
+
 *   **数据与索引管理** (在与机器人的私聊中由全局管理员发送)
     *   **指令**: `重建索引`
         *   **功能**: 清空并重建消息的搜索索引（Lucene.Net）。此操作可能耗时较长。
